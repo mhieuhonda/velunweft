@@ -2,7 +2,7 @@
 
 **Research note · December 2026**
 
-The first credible target is a Velunweft model that beats a tuned dense model with at least four times as many parameters on open-book, multi-step reasoning, under the same inference compute budget. Both models get the same evidence. The smaller model should win by doing more useful work with that evidence. This target says nothing about which model knows more facts without the prompt or which one is better at general language modeling.
+This track studies whether a shared reader can spend extra inference compute on useful reasoning without writing more persistent state. Open-book tasks make that question easier to isolate: models get the same evidence, so the question is whether they can find it and combine it. Model size, training exposure, inference work and memory are separate variables.
 
 The original [fixed-packet design](architecture.md) saves work when the first read finds everything. Its weakest case is a question whose second search term is itself an answer to the first search. For that case, the capability prototype adds **one state-conditioned packet refresh**. It uses the same writer, the same recurrent weights and the same packet capacity. The hypothesis is that changing *what the model can see* after an intermediate computation is a better use of the budget than adding more rounds over the first packet.
 
@@ -69,4 +69,4 @@ Use final-answer supervision at the selected budget. Check earlier exits on held
 | Two-stage reading works on two hops and fails only when the next operand becomes knowable later. | Test an additional bounded refresh at a fixed later round. Keep the same scratch and weights; charge each scan and measure the value of each extra read. |
 | A static packet with equal exposure wins at equal cost. | Keep the static path. Extra adaptivity needs a better quality–cost trade-off, not just higher nominal reasoning depth. |
 
-The [evaluation plan](capability-eval.md) makes the stronger-model target testable without crediting retrieval supervision, longer training, or a larger inference budget to the architecture itself.
+The [evaluation plan](capability-eval.md) separates architecture effects from retrieval supervision, training exposure and inference budgets.

@@ -21,7 +21,7 @@ The design separates two jobs: maintaining a useful history and spending more co
 
 **The first question:** How much of the quality gain from a full-context loop survives if every round sees the same small selection? With a fixed packet, later rounds can combine evidence differently but cannot retrieve a block the first selection missed.
 
-**Capability track:** Can a smaller Velunweft beat a model with at least four times as many parameters on open-book reasoning at the same inference compute? The first extension tests a single packet refresh driven by the intermediate state. It gives the model a way to follow an operand it could not have named before its first read.
+**Capability track:** What kinds of reasoning benefit from additional depth, and when do they need another read of the prefix? The first extension tests a single packet refresh driven by the intermediate state so the model can look for an operand it could not have named before its first read.
 
 | Document | Contents |
 | --- | --- |
@@ -30,6 +30,7 @@ The design separates two jobs: maintaining a useful history and spending more co
 | [Prior work](docs/related-work.md) | Dense, MoE, looped depth, cache sharing and sparse retrieval |
 | [Experiment plan](docs/experiments.md) | Controls, workloads, measurements and stop criteria |
 | [Capability research](docs/capability.md) | Why fixed reads can limit depth; the state-conditioned refresh prototype |
-| [Capability evaluation](docs/capability-eval.md) | Controlled tests against larger models, with inference and training budgets made explicit |
+| [Capability evaluation](docs/capability-eval.md) | Controls for retrieval, composition and the cost of additional depth |
+| [Packet audit](docs/packet-audit.md) | Exact omitted-attention analysis, recurrent error and a head-aware selection experiment |
 
 This repository contains the specification and experimental plan. There is no implementation, checkpoint, or benchmark result yet.
