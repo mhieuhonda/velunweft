@@ -1,6 +1,6 @@
 # Architecture specification
 
-Velunweft has three components: a causal stem, a deterministic block selector and a weight-tied refinement block. The stem is the only producer of persistent model state. The selection belongs to one prediction and is discarded after use.
+Velunweft has three components: a causal stem, a deterministic block selector and a weight-tied refinement block. The stem is the only producer of persistent model state. The selection belongs to one prediction and is discarded after use. This document defines the fixed-packet reference; the [capability track](capability.md) specifies a separate refresh variant.
 
 ## 1. Causal stem
 
