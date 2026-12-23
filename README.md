@@ -32,6 +32,9 @@ The design separates two jobs: maintaining a useful history and spending more co
 | [Capability research](docs/capability.md) | Why fixed reads can limit depth; the state-conditioned refresh prototype |
 | [Capability evaluation](docs/capability-eval.md) | Controls for retrieval, composition and the cost of additional depth |
 | [Packet audit](docs/packet-audit.md) | Exact omitted-attention analysis, recurrent error and a head-aware selection experiment |
-| [Selector study](docs/selector-study.md) | First measurements: whether block selection can be learned on synthetic lookup |
+| [Selector study](docs/selector-study.md) | Study 1: which training signals let block selection be learned on synthetic lookup |
+| [Local writer](docs/local-writer.md) | Candidate v0.2: window stem, per-token index, reselect each round, cost accounting |
 
-This repository contains the specification, the experimental plan and a small JAX study implementation with early results on synthetic lookup. It applies the packet as a mask, so it saves no compute. There is no language-model checkpoint or serving benchmark.
+**Status.** This repository contains the specification, a small JAX study implementation and one study on synthetic lookup. It applies the packet as a mask, so it saves no compute. There is no language-model checkpoint or serving benchmark.
+
+**First result.** On a 40-token two-step lookup, a per-token index that selects again each round, after a full-read warm-up, comes close to the full read (97.6–98.9% against 99.0–99.5%, three seeds) while reading one remote block of eight. The same index with a fixed packet reaches 20–22%. These runs use an intermediate label and a task where a local writer suffices by construction; see the [study](docs/selector-study.md) for limits.

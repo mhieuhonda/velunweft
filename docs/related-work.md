@@ -22,3 +22,10 @@ Velunweft treats two existing ideas as ingredients: shared, read-only KV across 
 - [Sun et al., *You Only Index Once*](https://arxiv.org/abs/2606.06467) share both KV and selection across cross-decoder layers. This is a close precedent for the combination used by Velunweft's fixed-packet reference. Its comparison point here is a tied token-local loop with a fixed-shape block gather, and [the capability track](capability.md) tests whether a single late refresh is worth giving up complete index reuse.
 
 The cheapest useful comparison crosses these choices: full read vs. select once vs. reselect every round, using the same writer, with tied vs. untied refinement tested separately. A same-stem full-read loop answers the immediate quality question. LPT and a competent dense GQA baseline are necessary before interpreting any result as a broader architecture win.
+
+## Closest systems to the local-writer candidate
+
+- **YOCO**, cited above, already builds one global KV from a self-decoder with local attention and reads it from a cross-decoder. A window writer with a single bank is not a Velunweft contribution.
+- [DeepSeek-V4.1-Flash](https://arxiv.org/abs/2609.19969) combines a causal encoder-decoder, a global KV from the encoder, sparse attention that reindexes or reuses selections, and a per-token cache of under 1 KB. Any claim about memory or decode traffic has to be made against it, not against dense GQA.
+- [DeepSeek-V3.2](https://arxiv.org/abs/2512.02556) trains a light indexer with a KL loss against full attention, first under dense attention and then over the selected set, with the indexer input detached. The [local writer](local-writer.md) borrows the idea at block granularity and scores again on every round of a tied loop.
+

@@ -1,0 +1,76 @@
+{
+ "row": "full_read",
+ "seed": 2,
+ "steps": 6000,
+ "warmup_full": 0,
+ "config": {
+  "vocab": 98,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 1,
+  "window": 4,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 1,
+  "rounds": 2,
+  "read": "full",
+  "index": "mean",
+  "d_index": 16,
+  "reselect": false,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 0.0,
+  "round_emb": true,
+  "untied": false,
+  "bridge": 1.0
+ },
+ "history": [
+  {
+   "acc1": 0.963,
+   "acc2": 0.137,
+   "step": 1000,
+   "loss": 3.378246976137161
+  },
+  {
+   "acc1": 0.997,
+   "acc2": 0.867,
+   "step": 2000,
+   "loss": 0.5486142197549343
+  },
+  {
+   "acc1": 0.998,
+   "acc2": 0.918,
+   "step": 3000,
+   "loss": 0.2266643028482795
+  },
+  {
+   "acc1": 1.0,
+   "acc2": 0.964,
+   "step": 4000,
+   "loss": 0.11101613388955593
+  },
+  {
+   "acc1": 1.0,
+   "acc2": 0.986,
+   "step": 5000,
+   "loss": 0.047502126261591913
+  },
+  {
+   "acc1": 1.0,
+   "acc2": 0.99,
+   "step": 6000,
+   "loss": 0.01979688011109829
+  }
+ ],
+ "final": {
+  "acc1": 1.0,
+  "acc2": 0.99
+ },
+ "longer": {
+  "acc1": 0.999,
+  "acc2": 0.93675
+ }
+}

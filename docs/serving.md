@@ -39,3 +39,5 @@ Use the [reference configuration](architecture.md#5-reference-configuration-and-
 - The stem and refiner matrices total about **29.88M** parameters. The tied vocabulary matrix adds **25.17M**, for about **55.05M** plus normalization weights. Increasing `R` does not create parameters, but four rounds apply the shared matrices four times.
 
 The 128× ratio between the two refinement attention terms is deliberately narrow. It is not a wall-clock speedup. At short context the selector, gather and extra kernel launches may cost more than the attention they replace. At high concurrency, packet scratch and a larger stem could dominate peak memory. Both effects belong in the benchmark.
+
+The 128 MiB stem read above is the larger cost. A [candidate with a local writer](local-writer.md) removes it at the price of a much narrower context per bank entry; `tools/cost_model.py` reproduces both sets of numbers.

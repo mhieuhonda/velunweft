@@ -1,0 +1,100 @@
+{
+ "row": "warm_token_resel",
+ "seed": 1,
+ "steps": 6000,
+ "warmup_full": 2000,
+ "config": {
+  "vocab": 98,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 1,
+  "window": 4,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 1,
+  "rounds": 2,
+  "read": "packet",
+  "index": "token",
+  "d_index": 16,
+  "reselect": true,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 1.0,
+  "round_emb": true,
+  "untied": false,
+  "bridge": 1.0
+ },
+ "history": [
+  {
+   "acc1": 0.263,
+   "recall1_1": 0.12280701754385964,
+   "acc2": 0.071,
+   "recall2_1": 0.12425328554360812,
+   "recall2_2": 0.11652794292508918,
+   "step": 1000,
+   "loss": 3.09638969540596
+  },
+  {
+   "acc1": 0.257,
+   "recall1_1": 0.1111111111111111,
+   "acc2": 0.069,
+   "recall2_1": 0.12066905615292713,
+   "recall2_2": 0.11414982164090369,
+   "step": 2000,
+   "loss": 0.42545051900297404
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.896,
+   "recall2_1": 1.0,
+   "recall2_2": 0.9286563614744352,
+   "step": 3000,
+   "loss": 0.8634243834093213
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.95,
+   "recall2_1": 1.0,
+   "recall2_2": 0.9702734839476813,
+   "step": 4000,
+   "loss": 0.25986339402198794
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.965,
+   "recall2_1": 1.0,
+   "recall2_2": 0.9750297265160524,
+   "step": 5000,
+   "loss": 0.1434205306470394
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.98,
+   "recall2_1": 1.0,
+   "recall2_2": 0.9833531510107015,
+   "step": 6000,
+   "loss": 0.08405881460011005
+  }
+ ],
+ "final": {
+  "acc1": 1.0,
+  "recall1_1": 1.0,
+  "acc2": 0.98475,
+  "recall2_1": 1.0,
+  "recall2_2": 0.9869397447313742
+ },
+ "longer": {
+  "acc1": 1.0,
+  "recall1_1": 1.0,
+  "acc2": 0.972,
+  "recall2_1": 1.0,
+  "recall2_2": 0.984113475177305
+ }
+}

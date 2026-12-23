@@ -42,6 +42,9 @@ ROWS = {
     "warm_distill_resel":  (dict(reselect=True, distill=1.0), WARM),
     "warm_token_resel":    (dict(reselect=True, distill=1.0, index="token"), WARM),
     "warm_token_fixed":    (dict(distill=1.0, index="token"), WARM),
+    "token_resel_distill": (dict(reselect=True, distill=1.0, index="token"), 0),
+    "token_resel_st_center": (dict(reselect=True, explore=1, st_bias=1.0, st_center=True,
+                                   index="token"), 0),
     "fullwriter_full_read": (dict(read="full", window=0), 0),
     "fullwriter_mean_fixed": (dict(window=0), 0),
 }
