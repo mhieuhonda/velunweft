@@ -1,0 +1,99 @@
+{
+ "row": "oracle",
+ "seed": 0,
+ "steps": 6000,
+ "warmup_full": 0,
+ "config": {
+  "vocab": 98,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 1,
+  "window": 4,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 1,
+  "rounds": 2,
+  "read": "oracle",
+  "index": "mean",
+  "d_index": 16,
+  "reselect": false,
+  "st_bias": 0.0,
+  "explore": 0,
+  "distill": 0.0,
+  "round_emb": true,
+  "untied": false,
+  "bridge": 1.0
+ },
+ "history": [
+  {
+   "acc1": 0.988,
+   "recall1_1": 1.0,
+   "acc2": 0.944,
+   "recall2_1": 1.0,
+   "recall2_2": 1.0,
+   "step": 1000,
+   "loss": 1.7589977744966745
+  },
+  {
+   "acc1": 0.996,
+   "recall1_1": 1.0,
+   "acc2": 0.956,
+   "recall2_1": 1.0,
+   "recall2_2": 1.0,
+   "step": 2000,
+   "loss": 0.1274110024496913
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.973,
+   "recall2_1": 1.0,
+   "recall2_2": 1.0,
+   "step": 3000,
+   "loss": 0.08470371463149785
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.977,
+   "recall2_1": 1.0,
+   "recall2_2": 1.0,
+   "step": 4000,
+   "loss": 0.05831871250271797
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.979,
+   "recall2_1": 1.0,
+   "recall2_2": 1.0,
+   "step": 5000,
+   "loss": 0.03903294790536165
+  },
+  {
+   "acc1": 1.0,
+   "recall1_1": 1.0,
+   "acc2": 0.98,
+   "recall2_1": 1.0,
+   "recall2_2": 1.0,
+   "step": 6000,
+   "loss": 0.031438771687448026
+  }
+ ],
+ "final": {
+  "acc1": 1.0,
+  "recall1_1": 1.0,
+  "acc2": 0.984,
+  "recall2_1": 1.0,
+  "recall2_2": 1.0
+ },
+ "longer": {
+  "acc1": 0.99975,
+  "recall1_1": 1.0,
+  "acc2": 0.98725,
+  "recall2_1": 1.0,
+  "recall2_2": 1.0
+ }
+}

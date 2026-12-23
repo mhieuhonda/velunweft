@@ -1,0 +1,4 @@
+jax==0.12.2
+optax==0.2.9
+numpy
+pytest

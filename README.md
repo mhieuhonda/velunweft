@@ -32,5 +32,6 @@ The design separates two jobs: maintaining a useful history and spending more co
 | [Capability research](docs/capability.md) | Why fixed reads can limit depth; the state-conditioned refresh prototype |
 | [Capability evaluation](docs/capability-eval.md) | Controls for retrieval, composition and the cost of additional depth |
 | [Packet audit](docs/packet-audit.md) | Exact omitted-attention analysis, recurrent error and a head-aware selection experiment |
+| [Selector study](docs/selector-study.md) | First measurements: whether block selection can be learned on synthetic lookup |
 
-This repository contains the specification and experimental plan. There is no implementation, checkpoint, or benchmark result yet.
+This repository contains the specification, the experimental plan and a small JAX study implementation with early results on synthetic lookup. It applies the packet as a mask, so it saves no compute. There is no language-model checkpoint or serving benchmark.
