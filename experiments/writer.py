@@ -27,7 +27,7 @@ import numpy as np                            # noqa: E402
 import optax                                  # noqa: E402
 
 from velunweft import tasks                   # noqa: E402
-from velunweft.model import Config, forward, rms, writer  # noqa: E402
+from velunweft.model import Config, forward, rms, rope, writer  # noqa: E402
 from velunweft.train import Trainer, N_REC, POOL, evaluate  # noqa: E402
 
 BASE = dict(d=48, d_head=12, d_ff=96, window=4, stem_layers=2, k=1, block=4,
@@ -64,6 +64,16 @@ ROWS = {
                                   SPLIT_WARM, 0),
     "split/memory_r1_bind_skip": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8,
                                                 bank_token=True), SPLIT_WARM, 0),
+    # A label on where the reader has to look: attention at the query must go to the
+    # value position that answers it. `bind` adds the writer label as well.
+    "split/memory_r1_match":   ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8,
+                                              bank_token=True), SPLIT_WARM, 0),
+    "split/memory_r1_bind_match": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8,
+                                                 bank_token=True), SPLIT_WARM, 0),
+    "split/window_r1_bind_match": ("split", dict(SPLIT, rounds=1, bank_token=True),
+                                   SPLIT_WARM, 0),
+    "split/full_writer_r1_bind_match": ("split", dict(SPLIT, window=0, rounds=1, bank_token=True),
+                                        SPLIT_WARM, 0),
     "split/memory_r1_staged_tied": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8),
                                 SPLIT_WARM, 0),
     # Control: one lookup, key next to value, one read, final answer only.
@@ -79,6 +89,8 @@ ROWS = {
 # rows that start from another row's final weights (same seed)
 INIT = {"split/memory_r1_staged_tied": "split/memory_r1_bind_tied"}
 BOUND = {"split/window_r1_bind", "split/memory_r1_bind", "split/window_r1_bind_skip",
+         "split/memory_r1_bind_match", "split/window_r1_bind_match",
+         "split/full_writer_r1_bind_match",
          "split/memory_r1_bind_skip", *INIT, *INIT.values()}
 
 
@@ -112,6 +124,39 @@ def binding_loss(cfg, tied):
         logits = rms(h, params["n_out"]) @ head
         return optax.softmax_cross_entropy_with_integer_labels(logits, keys).mean()
     return loss
+
+
+def match_loss(cfg):
+    """Read attention at the query should fall on the value that answers it."""
+    def loss(params, tok):
+        B, T = tok.shape
+        n_rec = (T - GAP - 2) // 4
+        row = jnp.arange(B)
+        first = tok[:, :2 * n_rec]
+        mine = jnp.argmax(first[:, 0::2] == tok[:, -1:], -1)
+        tag = first[:, 1::2][row, mine]
+        at = 2 * n_rec + GAP + 1 + 2 * jnp.arange(n_rec)
+        target = at[jnp.argmax(tok[:, at - 1] == tag[:, None], -1)]
+        h, _, k_pre, _ = writer(params, cfg, tok)
+        u = h[:, -1] + (params["round"][0] if cfg.round_emb else 0.0)
+        p = params["reader"][0]
+        q = (rms(u, p["n1"]) @ p["q"]).reshape(B, cfg.heads, cfg.d_head)
+        q = rope(q, jnp.full((B, 1), T - 1))
+        k = rope(k_pre, jnp.arange(T)[None, :, None])
+        a = jax.nn.softmax(jnp.einsum("bhd,bshd->bhs", q, k) / cfg.d_head ** 0.5, -1)
+        return -jnp.mean(jnp.log(a.mean(1)[row, target] + 1e-9))
+    return loss
+
+
+def extra_loss(name, cfg):
+    terms = []
+    if name in BOUND:
+        terms.append(binding_loss(cfg, name.endswith("_tied")))
+    if name.endswith("_match"):
+        terms.append(match_loss(cfg))
+    if not terms:
+        return None
+    return lambda params, tok: sum(term(params, tok) for term in terms)
 
 
 def split_eval(params, cfg, n_rec=8, size=4000, seed=10_001):
@@ -196,8 +241,7 @@ def main():
             steps = args.steps or STEPS[task]
             run = Trainer(cfg, seed=seed, steps=steps, warmup_full=warm,
                           sample=sampler(task, cfg, curriculum), probe=probe,
-                          extra=binding_loss(cfg, name.endswith("_tied"))
-                          if name in BOUND else None)
+                          extra=extra_loss(name, cfg))
             if name in BOUND and not name.endswith("_tied"):
                 shape = (cfg.d, cfg.vocab)
                 head = jax.random.normal(jax.random.PRNGKey(seed + 99), shape) * cfg.d ** -0.5
@@ -213,10 +257,14 @@ def main():
             if saved.exists():
                 run.restore(pickle.loads(saved.read_bytes()))
             start = time.time()
-            if not run.advance(deadline):
+            while True:     # checkpoint every minute, so that a killed process loses little
+                done = run.advance(min(deadline, time.time() + 60))
                 saved.write_bytes(pickle.dumps(run.snapshot()))
-                print(f"paused {name} seed {seed} at step {run.it}", flush=True)
-                return
+                if done:
+                    break
+                if time.time() >= deadline:
+                    print(f"paused {name} seed {seed} at step {run.it}", flush=True)
+                    return
             result = dict(row=name, seed=seed, steps=steps, warmup_full=warm,
                           curriculum=curriculum, config=asdict(cfg), history=run.history,
                           **final_numbers(task, run.params, cfg))
