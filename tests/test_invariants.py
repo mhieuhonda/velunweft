@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 from velunweft import tasks
-from velunweft.model import Config, block_scores, forward, init, rms, rope, writer
+from velunweft.model import (Config, block_scores, delta_memory, forward, init, rms, rope,
+                             writer)
 
 BASE = Config(d=48, d_head=12, d_ff=96, stem_layers=2, window=4)
 
@@ -145,3 +146,77 @@ def test_centred_block_bias_leaves_the_forward_pass_alone():
     biased = replace(cfg, st_bias=1.0, st_center=True)
     np.testing.assert_allclose(forward(params, biased, tok, rng=rng)[0],
                                forward(params, cfg, tok, rng=rng)[0], atol=1e-6)
+
+
+def recurrent_memory(p, cfg, x):
+    """Independent reference for delta_memory: one step at a time."""
+    B, T = x.shape[:2]
+    H, dh = cfg.heads, cfg.d_head
+    y = np.asarray(rms(x, p["n"]))
+    split = lambda w: (y @ np.asarray(w)).reshape(B, T, H, dh)
+    unit = lambda z: z / np.sqrt((z * z).sum(-1, keepdims=True) + 1e-6)
+    q, k, v = unit(split(p["q"])), unit(split(p["k"])), split(p["v"])
+    sig = lambda z: 1.0 / (1.0 + np.exp(-z))
+    keep = sig(y @ np.asarray(p["keep"]) + np.asarray(p["keep_b"]))
+    write = sig(y @ np.asarray(p["write"]) + np.asarray(p["write_b"]))
+    S = np.zeros((B, H, dh, dh), np.float32)
+    out = np.zeros((B, T, H, dh), np.float32)
+    for t in range(T):
+        old = np.einsum("bhij,bhj->bhi", S, k[:, t])
+        S = S - write[:, t, :, None, None] * old[..., None] * k[:, t, :, None, :]
+        S = keep[:, t, :, None, None] * S + (write[:, t, :, None] * v[:, t])[..., None] * k[:, t, :, None, :]
+        out[:, t] = np.einsum("bhij,bhj->bhi", S, q[:, t])
+    out = out / np.sqrt((out * out).mean(-1, keepdims=True) + 1e-5)
+    return (out.reshape(B, T, H * dh) * np.asarray(p["gain"])) @ np.asarray(p["o"]), S
+
+
+MEM = replace(BASE, memory=True)
+
+
+def test_parallel_memory_matches_the_recurrence():
+    params, tok, *_ = make(MEM)
+    x = params["emb"][tok]
+    out, state = delta_memory(params["mem"], MEM, x)
+    want, want_state = recurrent_memory(params["mem"], MEM, x)
+    np.testing.assert_allclose(out, want, atol=1e-4)
+    np.testing.assert_allclose(state, want_state, atol=1e-4)
+
+
+def test_memory_can_be_streamed_from_a_fixed_size_state():
+    params, tok, *_ = make(MEM)
+    x = params["emb"][tok]
+    full, _ = delta_memory(params["mem"], MEM, x)
+    state, parts = None, []
+    for lo, hi in ((0, 7), (7, 8), (8, x.shape[1])):
+        out, state = delta_memory(params["mem"], MEM, x[:, lo:hi], state)
+        parts.append(out)
+        assert state.shape == (x.shape[0], MEM.heads, MEM.d_head, MEM.d_head)
+    np.testing.assert_allclose(jnp.concatenate(parts, 1), full, atol=1e-4)
+
+
+def test_memory_writer_is_causal_and_reaches_past_the_window():
+    params, tok, *_ = make(MEM)
+    other = tok.at[:, 3].set((tok[:, 3] + 1) % 90)
+    a, b = writer(params, MEM, tok)[0], writer(params, MEM, other)[0]
+    np.testing.assert_allclose(a[:, :3], b[:, :3], atol=1e-5)
+    beyond = 3 + MEM.stem_layers * (MEM.window - 1) + 1
+    assert np.abs(np.asarray(a[:, beyond:] - b[:, beyond:])).max() > 1e-6
+
+
+def test_enabling_memory_keeps_the_other_weights():
+    a = init(jax.random.PRNGKey(3), BASE)
+    b = init(jax.random.PRNGKey(3), MEM)
+    b.pop("mem")
+    for x, y in zip(jax.tree_util.tree_leaves(a), jax.tree_util.tree_leaves(b)):
+        np.testing.assert_array_equal(x, y)
+
+
+def test_split_task_answers_go_through_the_tag():
+    tok, ans, _, gold, tag = tasks.split_batch(np.random.default_rng(5), 300)
+    for row, a, g, t in zip(tok, ans, gold, tag):
+        first = {int(row[i]): int(row[i + 1]) for i in range(0, 16, 2)}
+        second = {int(row[i]): int(row[i + 1]) for i in range(22, 38, 2)}
+        assert first[int(row[-1])] == t and second[t] == a
+        assert row[4 * g[0]:4 * g[0] + 4].tolist().count(int(row[-1])) == 1
+        assert int(t) in row[4 * g[1]:4 * g[1] + 4]
+        assert (row[16:22] == tasks.FILLER).all()

@@ -14,6 +14,8 @@ B = 2                      # bytes per BF16 cache scalar
 S, PACKET, R = 64, 256, 4
 WINDOW = 512               # writer window of the candidate, untested
 D_IDX, B_IDX = 32, 1       # index code per token, int8, untested
+H_Q, D_HEAD = 12, 64
+MEM = H_Q * D_HEAD * D_HEAD * B   # delta-rule state of one memory layer
 
 KIB, MIB = 1024, 1024 ** 2
 
@@ -30,30 +32,39 @@ def costs(design, T):
     packet = 2 * PACKET * D_KV * B
     summaries = (T // S) * D_KV * B
     index = T * D_IDX * B_IDX
+    token = "token index" in design
+    b_bank = 1 if "int8 bank" in design else B
     if design.startswith("v0.1"):
         persist = 2 * L * T * D_KV * B + summaries
         stem_read = 2 * L * T * D_KV * B
         stem_attn = 4 * L * D * T
     else:
         w = min(WINDOW, T)
-        persist = 2 * T * D_KV * B + 2 * L * w * D_KV * B
-        persist += index if design == "local + token index" else summaries
+        persist = 2 * T * D_KV * b_bank + 2 * L * w * D_KV * B
+        persist += index if token else summaries
         stem_read = 2 * L * w * D_KV * B
         stem_attn = 4 * L * D * w
     if design == "v0.1 fixed packet":
         scan, scan_flops = summaries, 2 * (T // S) * D_KV
         packets = R * packet
-    elif design == "local + token index":
+    elif token:
         scan, scan_flops = R * index, R * 2 * T * D_IDX
         packets = R * packet
     else:
         scan, scan_flops = R * summaries, R * 2 * (T // S) * D_KV
         packets = R * packet
+    if not design.startswith("v0.1"):
+        packets = packets * b_bank // B
     flops = (stem_attn + 4 * R * PACKET * D + scan_flops + stem_linear()
              + refiner_linear() + 2 * VOCAB * D)
     if not design.startswith("v0.1"):
         flops += 2 * 2 * D * D_KV           # separate bank projection
-    return persist, stem_read + scan + packets, flops
+    rd = stem_read + scan + packets
+    if "memory" in design:
+        persist += MEM
+        rd += 2 * MEM                       # read and write back every token
+        flops += 4 * 2 * D * D + 6 * H_Q * D_HEAD * D_HEAD
+    return persist, rd, flops
 
 
 def size(x):
@@ -64,7 +75,8 @@ def size(x):
 
 def main():
     designs = ["v0.1 fixed packet", "v0.1 reselect", "local + block means",
-               "local + token index"]
+               "local + token index", "local + token index + memory",
+               "local + token index + memory + int8 bank"]
     for T in (8_192, 32_768, 131_072, 1_048_576):
         print(f"\nT = {T:,}\n")
         print("| Design | Kept per sequence | KV and index read per token | MFLOP per token |")

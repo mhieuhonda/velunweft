@@ -1,0 +1,69 @@
+{
+ "row": "full",
+ "seed": 0,
+ "steps": 5000,
+ "config": {
+  "vocab": 99,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 2,
+  "window": 0,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 3,
+  "rounds": 2,
+  "read": "packet",
+  "index": "mean",
+  "d_index": 16,
+  "reselect": false,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 0.0,
+  "round_emb": false,
+  "untied": false,
+  "bridge": 0.0,
+  "memory": false,
+  "mem_heads": 0,
+  "mem_dim": 0,
+  "bank_bits": 0,
+  "index_bits": 0
+ },
+ "history": [
+  {
+   "step": 1000,
+   "loss": 2.1601245403289795,
+   "acc8": 0.11925
+  },
+  {
+   "step": 2000,
+   "loss": 2.9204134941101074,
+   "acc8": 0.12825
+  },
+  {
+   "step": 3000,
+   "loss": 2.4544949531555176,
+   "acc8": 0.12675
+  },
+  {
+   "step": 4000,
+   "loss": 2.340207576751709,
+   "acc8": 0.12425
+  },
+  {
+   "step": 5000,
+   "loss": 2.3235037326812744,
+   "acc8": 0.128
+  }
+ ],
+ "acc": {
+  "2": 0.02025,
+  "4": 0.246875,
+  "8": 0.126375,
+  "12": 0.0415,
+  "16": 0.0210625,
+  "24": 0.0105
+ }
+}

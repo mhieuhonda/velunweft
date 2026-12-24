@@ -1,0 +1,69 @@
+{
+ "row": "window_memory_wide",
+ "seed": 0,
+ "steps": 5000,
+ "config": {
+  "vocab": 99,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 2,
+  "window": 4,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 3,
+  "rounds": 2,
+  "read": "packet",
+  "index": "mean",
+  "d_index": 16,
+  "reselect": false,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 0.0,
+  "round_emb": false,
+  "untied": false,
+  "bridge": 0.0,
+  "memory": true,
+  "mem_heads": 0,
+  "mem_dim": 24,
+  "bank_bits": 0,
+  "index_bits": 0
+ },
+ "history": [
+  {
+   "step": 1000,
+   "loss": 0.15616486966609955,
+   "acc8": 0.733
+  },
+  {
+   "step": 2000,
+   "loss": 0.08319447934627533,
+   "acc8": 0.973
+  },
+  {
+   "step": 3000,
+   "loss": 0.03565675765275955,
+   "acc8": 0.98925
+  },
+  {
+   "step": 4000,
+   "loss": 0.011619480326771736,
+   "acc8": 0.99875
+  },
+  {
+   "step": 5000,
+   "loss": 0.00926293060183525,
+   "acc8": 0.997
+  }
+ ],
+ "acc": {
+  "2": 1.0,
+  "4": 0.999875,
+  "8": 0.9970625,
+  "12": 0.9661666666666666,
+  "16": 0.8840625,
+  "24": 0.6383125
+ }
+}
