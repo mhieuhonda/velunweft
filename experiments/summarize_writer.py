@@ -28,10 +28,18 @@ def main():
         print(f"\n{title}: answer accuracy (%)\n")
         print("| Row | Seed | 8 records | 12 records | int8 | int4 |")
         print("| --- | ---: | ---: | ---: | ---: | ---: |")
+        chains = []
         for d in load(folder):
+            if "acc1" in d["final"]:
+                chains.append(d)
+                continue
             cells = [pct(d[k]["acc"]) if k in d else "" for k in
                      ("final", "more_records", "int8", "int4")]
             print(f"| `{d['row']}` | {d['seed']} | " + " | ".join(cells) + " |")
+        if chains:
+            print("\n| Row | Seed | One-step | Two-step |\n| --- | ---: | ---: | ---: |")
+        for d in chains:
+            print(f"| `{d['row']}` | {d['seed']} | {pct(d['final']['acc1'])} | {pct(d['final']['acc2'])} |")
 
 
 if __name__ == "__main__":

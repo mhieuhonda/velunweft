@@ -38,7 +38,9 @@ Memory sizes are heads × width; the state is heads × width².
 
 ## End to end
 
-The same writers with the reader of study 1: width 48, a token index, one remote block per round, a 1,500-step full-read warm-up, 4,000 steps, final answer only unless noted. Chance among the eight values is 12.5%.
+The same writers with the reader of study 1: width 48, a token index, one remote block per round, a 1,500-step full-read warm-up, 4,000 steps unless noted. Chance among the eight values is 12.5%.
+
+Two extra labels appear below. The **writer label** is the probe's: predict, at each second-half value position, the key that shares its tag, with its own output head. The **read label** says where the reader has to look: attention from the query must fall on the value position that answers it.
 
 | Row | Reads | Extra labels | 8 records | 12 records |
 | --- | ---: | --- | ---: | ---: |
@@ -46,12 +48,19 @@ The same writers with the reader of study 1: width 48, a token index, one remote
 | `split/window_r2_tag` | 2 | tag at first exit | 99.8 | 88.1 |
 | `split/full_writer_r1` | 1 | none | 11.8 | 5.6 |
 | `split/memory_r1` | 1 | none | 12.3 | 7.6 |
-| `split/window_r1_bind_skip` (control) | 1 | writer binding label | 11.6 | 7.5 |
-| `split/memory_r1_bind_skip` | 1 | writer binding label | 12.6 | 8.2 |
+| `split/window_r1_bind_skip` (control) | 1 | writer | 11.6 | 7.5 |
+| `split/memory_r1_bind_skip` | 1 | writer | 12.6 | 8.2 |
+| `split/memory_r1_match` | 1 | read | 11.9 | 8.0 |
+| `split/window_r1_bind_match` (control) | 1 | writer, read | 11.4 | 7.0 |
+| `split/memory_r1_bind_match` | 1 | writer, read | **99.7** | **96.0** |
+| `split/full_writer_r1_bind_match` | 1 | writer, read | 12.4 | 8.1 |
+| `split/full_writer_r1_bind_match_long` (10,000 steps) | 1 | writer, read | 13.1 | 8.3 |
 
-`split/window_r2_tag` reads the tag, then selects again and reads the value. It finds both blocks (100% and 99.8%). Rounding the bank and index to int8 leaves its accuracy at 99.8%, int4 gives 99.5%.
+With both labels, the memory writer answers split facts in one read. The window writer with the same labels does not, so the result rests on the memory. Removing either label returns the memory row to chance.
 
-The one-read rows on split facts all fail, including the full-attention writer. The window-only control is expected to; the others are not. The control shows that answer-only training can teach a lookup when the key sits next to its value.
+`split/memory_r1_bind_match` keeps its accuracy when bank and index are rounded to int8 (99.7%) or int4 (99.7%). `split/window_r2_tag` reads the tag, then selects again and reads the value; int8 leaves it at 99.8% and int4 gives 99.5%.
+
+**The full-attention rows do not make a baseline.** Their writers never learned to bind: the writer label is met 9.8% of the time at 4,000 steps and 9.4% at 10,000, although the same kind of writer reaches 100% in the probe. We do not know why the two settings differ. No claim that the memory writer is better than a full-attention writer follows from this table.
 
 Two-step lookup without the intermediate label, the open question of study 1 (chain task, two reads, 6,000 steps):
 
@@ -62,19 +71,19 @@ Two-step lookup without the intermediate label, the open question of study 1 (ch
 
 Two-step answers stay at chance. Ordering the examples did not help.
 
-## The failing link
+## What the reader is missing without the read label
 
-`split/memory_r1_bind_skip` learns the writer's part. A ridge probe at the second-half value positions reads, in percent:
+A ridge probe at the second-half value positions, in percent:
 
-| From | Its own value | The key that shares its tag |
-| --- | ---: | ---: |
-| Writer state | 3.1 | 99.2 |
-| Bank value `V` | 100.0 | 54.8 |
-| Bank key `K` | 3.2 | 99.1 |
+| From | `bind_skip` value | `bind_skip` key | `bind_match` value | `bind_match` key |
+| --- | ---: | ---: | ---: | ---: |
+| Writer state | 3.1 | 99.2 | 3.5 | 98.2 |
+| Bank value `V` | 100.0 | 54.8 | 100.0 | 96.7 |
+| Bank key `K` | 3.2 | 99.1 | 3.4 | 98.6 |
 
-So the entry that answers the query has the key in `K` and the value in `V`. Giving the reader that entry's block directly (oracle read) still yields 16.1%. What does not get learned is the match between the reader's query for `kq` and a key that reached `K` through the memory and not as a literal token. The first half also contains a literal `kq`, which may draw the query; that has not been tested.
+In `split/memory_r1_bind_skip` the entry that answers the query already has the key in `K` and the value in `V`. Giving the reader that entry's block directly (oracle read) still yields 16.1%. The bank is prepared and the reader does not learn to match its query to it. With the read label the same kind of bank is used correctly.
 
-The full-attention row has not been probed the same way, and its failure may have a different cause.
+The answer alone therefore did not provide enough signal, in these runs, to teach the match between a literal query and a key that arrived through the memory. The first half also contains a literal `kq`, which may draw the query; that has not been tested.
 
 ## Two things that broke runs
 
@@ -85,20 +94,24 @@ The full-attention row has not been probed the same way, and its failure may hav
 ## Limits
 
 - One seed everywhere. Treat differences of a few points as noise.
-- The probe trains with labels that language data does not provide.
+- Both labels that make the one-read row work are unavailable in language data. The result shows that the parts can do the job, not that training finds it.
+- There is no working full-attention baseline for the end-to-end task.
 - 40 tokens. Nothing here measures long context or speed.
 - `chain/no_label_long_warm` and `chain/shared_step` have not been run.
 
 ## Reproduce
 
-One CPU core. A row takes three to ten minutes.
+One CPU core. A row takes three to fifteen minutes.
 
 ```bash
 python experiments/binding.py --seconds 280 --seeds 1    # rerun until "all done"
 python experiments/writer.py --seconds 280 --seeds 1 \
     --rows adjacent/window_r1 split/window_r2_tag split/full_writer_r1 split/memory_r1 \
-           split/window_r1_bind_skip split/memory_r1_bind_skip chain/no_label chain/one_hop_first
-python experiments/probe_bank.py split/memory_r1_bind_skip
+           split/window_r1_bind_skip split/memory_r1_bind_skip split/memory_r1_match \
+           split/window_r1_bind_match split/memory_r1_bind_match \
+           split/full_writer_r1_bind_match split/full_writer_r1_bind_match_long \
+           chain/no_label chain/one_hop_first
+python experiments/probe_bank.py split/memory_r1_bind_match
 python experiments/summarize_writer.py
 ```
 

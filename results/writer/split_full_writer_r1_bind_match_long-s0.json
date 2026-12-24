@@ -1,0 +1,129 @@
+{
+ "row": "split/full_writer_r1_bind_match_long",
+ "seed": 0,
+ "steps": 10000,
+ "warmup_full": 1500,
+ "curriculum": 0,
+ "config": {
+  "vocab": 99,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 2,
+  "window": 0,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 1,
+  "rounds": 1,
+  "read": "packet",
+  "index": "token",
+  "d_index": 16,
+  "reselect": true,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 1.0,
+  "round_emb": true,
+  "untied": false,
+  "bridge": 0.0,
+  "memory": false,
+  "mem_heads": 0,
+  "bank_token": true,
+  "mem_dim": 0,
+  "bank_bits": 0,
+  "index_bits": 0
+ },
+ "history": [
+  {
+   "acc": 0.122,
+   "first_read_tag_half": 0.171,
+   "last_read_value_half": 0.0016286644951140066,
+   "step": 1000,
+   "loss": 3.4738163204193113
+  },
+  {
+   "acc": 0.131,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.3778501628664495,
+   "step": 2000,
+   "loss": 2.8642802193164827
+  },
+  {
+   "acc": 0.134,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.41368078175895767,
+   "step": 3000,
+   "loss": 2.6488514087200166
+  },
+  {
+   "acc": 0.12,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.3762214983713355,
+   "step": 4000,
+   "loss": 2.51372252035141
+  },
+  {
+   "acc": 0.134,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.4006514657980456,
+   "step": 5000,
+   "loss": 2.437605789899826
+  },
+  {
+   "acc": 0.118,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.38925081433224756,
+   "step": 6000,
+   "loss": 2.372598999738693
+  },
+  {
+   "acc": 0.116,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.3990228013029316,
+   "step": 7000,
+   "loss": 2.3121369454860687
+  },
+  {
+   "acc": 0.124,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.4006514657980456,
+   "step": 8000,
+   "loss": 2.2589170286655427
+  },
+  {
+   "acc": 0.125,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.3957654723127036,
+   "step": 9000,
+   "loss": 2.2165214221477507
+  },
+  {
+   "acc": 0.142,
+   "first_read_tag_half": 0.0,
+   "last_read_value_half": 0.3973941368078176,
+   "step": 10000,
+   "loss": 2.1935374782085417
+  }
+ ],
+ "final": {
+  "acc": 0.1305,
+  "first_read_tag_half": 0.0,
+  "last_read_value_half": 0.4115781126090404
+ },
+ "more_records": {
+  "acc": 0.08325,
+  "first_read_tag_half": 0.0,
+  "last_read_value_half": 0.22517436067751578
+ },
+ "int8": {
+  "acc": 0.131,
+  "first_read_tag_half": 0.0,
+  "last_read_value_half": 0.41316415543219664
+ },
+ "int4": {
+  "acc": 0.12775,
+  "first_read_tag_half": 0.0,
+  "last_read_value_half": 0.41871530531324347
+ }
+}

@@ -20,7 +20,7 @@ tokens ──► window attention + fixed-size memory ──► bank K/V, index 
 
 The design separates two jobs: maintaining a useful history and spending more compute on the current prediction. For the same token prefix, changing the refinement budget leaves everything the writer stored unchanged. Velunweft uses dense weights throughout and has no expert dispatch.
 
-**The open question:** can a writer without global attention prepare bank entries that the reader learns to use? On a synthetic task the fixed-size memory binds facts that a window cannot, but a one-read reader does not yet learn to retrieve them.
+**The open question:** can a writer without global attention prepare bank entries that the reader learns to use? On a synthetic task the fixed-size memory binds facts that a window cannot, and a reader can use them in one read when training is told where to bind and where to look. From the answer alone it does not yet learn to.
 
 | Document | Contents |
 | --- | --- |
@@ -38,4 +38,4 @@ The design separates two jobs: maintaining a useful history and spending more co
 
 **Status.** This repository contains the specification, a small JAX study implementation and two studies on synthetic lookup. The code applies selection as a mask, so it saves no compute. There is no language-model checkpoint or serving benchmark.
 
-**Results so far.** Study 1 (40 tokens, three seeds): a per-token index that selects again each round comes close to a full read (97.6–98.9% against 99.0–99.5%) while reading one remote block of eight, and a fixed selection reaches 20–22%. Study 2 (one seed): with direct labels, a window writer with 1,152 scalars of memory binds facts 9 or more tokens apart at 99% where the window alone stays at chance; end to end, a two-read reader composes such facts (99.8%), and every one-read reader on split facts fails. See the [limits of study 2](docs/binding-study.md#limits).
+**Results so far.** Study 1 (40 tokens, three seeds): a per-token index that selects again each round comes close to a full read (97.6–98.9% against 99.0–99.5%) while reading one remote block of eight, and a fixed selection reaches 20–22%. Study 2 (one seed): with direct labels, a window writer with 1,152 scalars of memory binds facts 9 or more tokens apart at 99% where the window alone stays at chance; end to end, one read answers split facts at 99.7% with writer and read labels and stays at chance without them; a two-read reader with an intermediate label composes them at 99.8%. See the [limits of study 2](docs/binding-study.md#limits).
