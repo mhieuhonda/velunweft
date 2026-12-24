@@ -45,11 +45,22 @@ The same writers with the reader of study 1: width 48, a token index, one remote
 | `adjacent/window_r1` (control: key next to value) | 1 | none | 99.9 | |
 | `split/window_r2_tag` | 2 | tag at first exit | 99.8 | 88.1 |
 | `split/full_writer_r1` | 1 | none | 11.8 | 5.6 |
+| `split/memory_r1` | 1 | none | 12.3 | 7.6 |
+| `split/window_r1_bind_skip` (control) | 1 | writer binding label | 11.6 | 7.5 |
 | `split/memory_r1_bind_skip` | 1 | writer binding label | 12.6 | 8.2 |
 
 `split/window_r2_tag` reads the tag, then selects again and reads the value. It finds both blocks (100% and 99.8%). Rounding the bank and index to int8 leaves its accuracy at 99.8%, int4 gives 99.5%.
 
-The one-read rows all fail, including the full-attention writer. The control shows that answer-only training can teach a lookup when the key sits next to its value.
+The one-read rows on split facts all fail, including the full-attention writer. The window-only control is expected to; the others are not. The control shows that answer-only training can teach a lookup when the key sits next to its value.
+
+Two-step lookup without the intermediate label, the open question of study 1 (chain task, two reads, 6,000 steps):
+
+| Row | One-step | Two-step |
+| --- | ---: | ---: |
+| `chain/no_label` | 100.0 | 3.0 |
+| `chain/one_hop_first` (first 2,000 steps one-step only) | 100.0 | 3.0 |
+
+Two-step answers stay at chance. Ordering the examples did not help.
 
 ## The failing link
 
@@ -76,8 +87,7 @@ The full-attention row has not been probed the same way, and its failure may hav
 - One seed everywhere. Treat differences of a few points as noise.
 - The probe trains with labels that language data does not provide.
 - 40 tokens. Nothing here measures long context or speed.
-- `split/memory_r1` with the final recipe (no curriculum, no labels) and a window-only control for the binding-label row have not been run.
-- Study 1's open question, two-step lookup without the intermediate label, is still open.
+- `chain/no_label_long_warm` and `chain/shared_step` have not been run.
 
 ## Reproduce
 
@@ -86,7 +96,8 @@ One CPU core. A row takes three to ten minutes.
 ```bash
 python experiments/binding.py --seconds 280 --seeds 1    # rerun until "all done"
 python experiments/writer.py --seconds 280 --seeds 1 \
-    --rows adjacent/window_r1 split/window_r2_tag split/full_writer_r1 split/memory_r1_bind_skip
+    --rows adjacent/window_r1 split/window_r2_tag split/full_writer_r1 split/memory_r1 \
+           split/window_r1_bind_skip split/memory_r1_bind_skip chain/no_label chain/one_hop_first
 python experiments/probe_bank.py split/memory_r1_bind_skip
 python experiments/summarize_writer.py
 ```
