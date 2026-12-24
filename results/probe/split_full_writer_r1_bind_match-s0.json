@@ -1,0 +1,11 @@
+{
+ "value from state": 0.4565,
+ "key from state": 0.093,
+ "value from bank value": 1.0,
+ "key from bank value": 0.087,
+ "value from bank key": 0.4485,
+ "key from bank key": 0.0895,
+ "reader accuracy, packet read": 0.137,
+ "reader accuracy, full read": 0.132,
+ "reader accuracy, oracle read": 0.223
+}

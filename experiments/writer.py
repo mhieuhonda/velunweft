@@ -74,6 +74,9 @@ ROWS = {
                                    SPLIT_WARM, 0),
     "split/full_writer_r1_bind_match": ("split", dict(SPLIT, window=0, rounds=1, bank_token=True),
                                         SPLIT_WARM, 0),
+    # The full-attention row again with 10,000 steps.
+    "split/full_writer_r1_bind_match_long": ("split", dict(SPLIT, window=0, rounds=1,
+                                                           bank_token=True), SPLIT_WARM, 0),
     "split/memory_r1_staged_tied": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8),
                                 SPLIT_WARM, 0),
     # Control: one lookup, key next to value, one read, final answer only.
@@ -90,7 +93,7 @@ ROWS = {
 INIT = {"split/memory_r1_staged_tied": "split/memory_r1_bind_tied"}
 BOUND = {"split/window_r1_bind", "split/memory_r1_bind", "split/window_r1_bind_skip",
          "split/memory_r1_bind_match", "split/window_r1_bind_match",
-         "split/full_writer_r1_bind_match",
+         "split/full_writer_r1_bind_match", "split/full_writer_r1_bind_match_long",
          "split/memory_r1_bind_skip", *INIT, *INIT.values()}
 
 
@@ -152,7 +155,7 @@ def extra_loss(name, cfg):
     terms = []
     if name in BOUND:
         terms.append(binding_loss(cfg, name.endswith("_tied")))
-    if name.endswith("_match"):
+    if "_match" in name:
         terms.append(match_loss(cfg))
     if not terms:
         return None
@@ -238,7 +241,7 @@ def main():
                 probe = lambda p: split_eval(p, cfg, size=1000, seed=20_001)
             if task == "adjacent":
                 probe = lambda p: one_hop_eval(p, cfg, size=1000, seed=20_001)
-            steps = args.steps or STEPS[task]
+            steps = args.steps or (10_000 if name.endswith("_long") else STEPS[task])
             run = Trainer(cfg, seed=seed, steps=steps, warmup_full=warm,
                           sample=sampler(task, cfg, curriculum), probe=probe,
                           extra=extra_loss(name, cfg))
