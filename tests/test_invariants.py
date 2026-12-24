@@ -220,3 +220,13 @@ def test_split_task_answers_go_through_the_tag():
         assert row[4 * g[0]:4 * g[0] + 4].tolist().count(int(row[-1])) == 1
         assert int(t) in row[4 * g[1]:4 * g[1] + 4]
         assert (row[16:22] == tasks.FILLER).all()
+
+
+def test_bank_token_path_leaves_the_writer_state_alone():
+    cfg = replace(MEM, bank_token=True)
+    params, tok, *_ = make(cfg)
+    plain = {k: v for k, v in params.items() if k != "bank_t"}
+    a, b = writer(params, cfg, tok), writer(plain, MEM, tok)
+    for i in (0, 1, 2):
+        np.testing.assert_array_equal(a[i], b[i])
+    assert np.abs(np.asarray(a[3] - b[3])).max() > 1e-3

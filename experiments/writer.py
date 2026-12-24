@@ -38,28 +38,32 @@ SPLIT = dict(vocab=99)
 GAP = 6                 # filler between the halves; the default of split_batch
 
 # name: (task, config changes, full-read warm-up steps, curriculum)
-# For split rows the curriculum is the length of each stage: 2 records, then 4,
-# then 8. For chain rows it is the number of one-hop-only steps.
+# For chain rows the curriculum is the number of one-hop-only steps. Split rows train
+# on eight records from the start; `--grow` trains them on 2, then 4, then 8 records
+# instead, which made every row worse (results/writer/curriculum/).
 GROW = 750
 ROWS = {
     # A writer that sees everything: the fact is bound before the reader starts.
-    "split/full_writer_r1":    ("split", dict(SPLIT, window=0, rounds=1), SPLIT_WARM, GROW),
-    # The same row without the curriculum on the number of records.
-    "split/full_writer_r1_flat": ("split", dict(SPLIT, window=0, rounds=1), SPLIT_WARM, 0),
+    "split/full_writer_r1":    ("split", dict(SPLIT, window=0, rounds=1), SPLIT_WARM, 0),
     # Window writer. One read cannot connect the two halves; two reads can.
-    "split/window_r1":         ("split", dict(SPLIT, rounds=1), SPLIT_WARM, GROW),
-    "split/window_r2":         ("split", dict(SPLIT, rounds=2), SPLIT_WARM, GROW),
-    "split/window_r2_tag":     ("split", dict(SPLIT, rounds=2, bridge=1.0), SPLIT_WARM, GROW),
+    "split/window_r1":         ("split", dict(SPLIT, rounds=1), SPLIT_WARM, 0),
+    "split/window_r2":         ("split", dict(SPLIT, rounds=2), SPLIT_WARM, 0),
+    "split/window_r2_tag":     ("split", dict(SPLIT, rounds=2, bridge=1.0), SPLIT_WARM, 0),
     # Window writer with a fixed-size delta-rule memory.
-    "split/memory_r1":         ("split", dict(SPLIT, rounds=1, memory=True), SPLIT_WARM, GROW),
-    "split/memory_r2":         ("split", dict(SPLIT, rounds=2, memory=True), SPLIT_WARM, GROW),
+    "split/memory_r1":         ("split", dict(SPLIT, rounds=1, memory=True), SPLIT_WARM, 0),
+    "split/memory_r2":         ("split", dict(SPLIT, rounds=2, memory=True), SPLIT_WARM, 0),
     # The same readers with a write-time binding label as a second loss. It has its own
     # linear head. The `_tied` rows reuse the output head instead, and lose the value.
-    "split/window_r1_bind":    ("split", dict(SPLIT, rounds=1), SPLIT_WARM, GROW),
+    "split/window_r1_bind":    ("split", dict(SPLIT, rounds=1), SPLIT_WARM, 0),
     "split/memory_r1_bind":    ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8),
-                                SPLIT_WARM, GROW),
+                                SPLIT_WARM, 0),
     "split/memory_r1_bind_tied": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8),
-                                SPLIT_WARM, GROW),
+                                SPLIT_WARM, 0),
+    # The same two rows with a direct path from the token to the bank value.
+    "split/window_r1_bind_skip": ("split", dict(SPLIT, rounds=1, bank_token=True),
+                                  SPLIT_WARM, 0),
+    "split/memory_r1_bind_skip": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8,
+                                                bank_token=True), SPLIT_WARM, 0),
     "split/memory_r1_staged_tied": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8),
                                 SPLIT_WARM, 0),
     # Two-step lookup, final answer only.
@@ -72,7 +76,8 @@ ROWS = {
 
 # rows that start from another row's final weights (same seed)
 INIT = {"split/memory_r1_staged_tied": "split/memory_r1_bind_tied"}
-BOUND = {"split/window_r1_bind", "split/memory_r1_bind", *INIT, *INIT.values()}
+BOUND = {"split/window_r1_bind", "split/memory_r1_bind", "split/window_r1_bind_skip",
+         "split/memory_r1_bind_skip", *INIT, *INIT.values()}
 
 
 def sampler(task, cfg, curriculum):
@@ -145,10 +150,13 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--steps", type=int, default=None, help="override the per-task step count")
     ap.add_argument("--rows", nargs="*", default=list(ROWS))
+    ap.add_argument("--grow", action="store_true", help="split rows: 2, 4, then 8 records")
     args = ap.parse_args()
     out, ck = ROOT / "results" / "writer", ROOT / ".ckpt"
+    if args.grow:
+        out, ck = out / "curriculum", ck / "curriculum"
     out.mkdir(parents=True, exist_ok=True)
-    ck.mkdir(exist_ok=True)
+    ck.mkdir(parents=True, exist_ok=True)
     deadline = time.time() + args.seconds
     for seed in range(args.seeds):
         for name in args.rows:
@@ -159,6 +167,8 @@ def main():
             if time.time() > deadline - 30:
                 return
             task, change, warm, curriculum = ROWS[name]
+            if args.grow and task == "split" and name not in INIT:
+                curriculum = GROW
             cfg = Config(**{**BASE, **change})
             probe = None
             if task == "split":

@@ -37,6 +37,7 @@ class Config:
     bridge: float = 0.0      # >0: supervise the first exit with the bridge value
     memory: bool = False     # fixed-size gated delta-rule mixer in the last writer layer
     mem_heads: int = 0       # heads of that mixer; 0 = same as `heads`
+    bank_token: bool = False # bank V also gets a direct projection of the token itself
     mem_dim: int = 0         # key and value width of each of its heads; 0 = `d_head`
     bank_bits: int = 0       # >0: round bank K/V to this many bits (no gradient)
     index_bits: int = 0      # >0: round index codes to this many bits (no gradient)
@@ -86,6 +87,8 @@ def init(key, cfg):
         "idx_q": mat(next(keys), (d, cfg.d_index)),
         "n_out": jnp.ones(d),
     }
+    if cfg.bank_token:
+        params["bank_t"] = mat(jax.random.fold_in(key, 2), (d, a), a ** -0.5)
     if cfg.memory:
         # a separate key stream, so that enabling the memory leaves other weights unchanged
         params["mem"] = delta(jax.random.fold_in(key, 1))
@@ -187,7 +190,10 @@ def writer(params, cfg, tok):
         x = x + ffn(p, x)
     y = rms(x, params["bank_n"])
     k_pre = (y @ params["bank_k"]).reshape(B, T, H, dh)
-    v = (y @ params["bank_v"]).reshape(B, T, H, dh)
+    v = y @ params["bank_v"]
+    if cfg.bank_token:
+        v = v + params["emb"][tok] @ params["bank_t"]
+    v = v.reshape(B, T, H, dh)
     if cfg.bank_bits:
         k_pre, v = fake_quant(k_pre, cfg.bank_bits), fake_quant(v, cfg.bank_bits)
     return x, y, k_pre, v

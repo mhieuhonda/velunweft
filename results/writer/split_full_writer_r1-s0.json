@@ -3,7 +3,7 @@
  "seed": 0,
  "steps": 4000,
  "warmup_full": 1500,
- "curriculum": 750,
+ "curriculum": 0,
  "config": {
   "vocab": 99,
   "d": 48,
@@ -28,58 +28,57 @@
   "untied": false,
   "bridge": 0.0,
   "memory": false,
-  "mem_heads": 0,
   "bank_bits": 0,
   "index_bits": 0
  },
  "history": [
   {
-   "acc": 0.09,
-   "first_read_tag_half": 0.05,
-   "last_read_value_half": 0.3289902280130293,
+   "acc": 0.094,
+   "first_read_tag_half": 0.144,
+   "last_read_value_half": 0.14006514657980457,
    "step": 1000,
-   "loss": 2.2936739705204965
+   "loss": 3.679112982749939
   },
   {
-   "acc": 0.143,
-   "first_read_tag_half": 0.0,
-   "last_read_value_half": 0.016286644951140065,
+   "acc": 0.092,
+   "first_read_tag_half": 0.003,
+   "last_read_value_half": 0.0,
    "step": 2000,
-   "loss": 2.730215992808342
+   "loss": 3.2630478811264036
   },
   {
-   "acc": 0.127,
-   "first_read_tag_half": 0.004,
-   "last_read_value_half": 0.3306188925081433,
+   "acc": 0.115,
+   "first_read_tag_half": 0.018,
+   "last_read_value_half": 0.0,
    "step": 3000,
-   "loss": 2.7846425545215605
+   "loss": 3.076025653362274
   },
   {
-   "acc": 0.133,
-   "first_read_tag_half": 0.008,
-   "last_read_value_half": 0.34527687296416937,
+   "acc": 0.114,
+   "first_read_tag_half": 0.075,
+   "last_read_value_half": 0.0,
    "step": 4000,
-   "loss": 2.550840488910675
+   "loss": 2.973123390197754
   }
  ],
  "final": {
-  "acc": 0.1225,
-  "first_read_tag_half": 0.00525,
-  "last_read_value_half": 0.323949246629659
+  "acc": 0.118,
+  "first_read_tag_half": 0.06975,
+  "last_read_value_half": 0.0
  },
  "more_records": {
-  "acc": 0.0785,
-  "first_read_tag_half": 0.00025,
-  "last_read_value_half": 0.20989704417137164
+  "acc": 0.056,
+  "first_read_tag_half": 0.16775,
+  "last_read_value_half": 0.0
  },
  "int8": {
-  "acc": 0.123,
-  "first_read_tag_half": 0.00525,
-  "last_read_value_half": 0.3231562252180809
+  "acc": 0.11825,
+  "first_read_tag_half": 0.07125,
+  "last_read_value_half": 0.0
  },
  "int4": {
-  "acc": 0.12725,
-  "first_read_tag_half": 0.0055,
-  "last_read_value_half": 0.32632831086439335
+  "acc": 0.11725,
+  "first_read_tag_half": 0.0775,
+  "last_read_value_half": 0.0
  }
 }

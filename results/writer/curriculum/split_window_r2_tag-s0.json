@@ -1,0 +1,87 @@
+{
+ "row": "split/window_r2_tag",
+ "seed": 0,
+ "steps": 4000,
+ "warmup_full": 1500,
+ "curriculum": 750,
+ "config": {
+  "vocab": 99,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 2,
+  "window": 4,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 1,
+  "rounds": 2,
+  "read": "packet",
+  "index": "token",
+  "d_index": 16,
+  "reselect": true,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 1.0,
+  "round_emb": true,
+  "untied": false,
+  "bridge": 1.0,
+  "memory": false,
+  "mem_heads": 0,
+  "bank_token": false,
+  "mem_dim": 0,
+  "bank_bits": 0,
+  "index_bits": 0
+ },
+ "history": [
+  {
+   "acc": 0.084,
+   "first_read_tag_half": 0.167,
+   "last_read_value_half": 0.09771986970684039,
+   "step": 1000,
+   "loss": 2.162916573524475
+  },
+  {
+   "acc": 0.102,
+   "first_read_tag_half": 0.008,
+   "last_read_value_half": 0.10586319218241043,
+   "step": 2000,
+   "loss": 2.8819131405353544
+  },
+  {
+   "acc": 0.124,
+   "first_read_tag_half": 0.001,
+   "last_read_value_half": 0.17100977198697068,
+   "step": 3000,
+   "loss": 3.222179890871048
+  },
+  {
+   "acc": 0.132,
+   "first_read_tag_half": 0.001,
+   "last_read_value_half": 0.17263843648208468,
+   "step": 4000,
+   "loss": 3.1010089662075044
+  }
+ ],
+ "final": {
+  "acc": 0.1235,
+  "first_read_tag_half": 0.001,
+  "last_read_value_half": 0.19627279936558287
+ },
+ "more_records": {
+  "acc": 0.082,
+  "first_read_tag_half": 0.001,
+  "last_read_value_half": 0.12155430089671206
+ },
+ "int8": {
+  "acc": 0.12325,
+  "first_read_tag_half": 0.001,
+  "last_read_value_half": 0.19547977795400476
+ },
+ "int4": {
+  "acc": 0.1215,
+  "first_read_tag_half": 0.00125,
+  "last_read_value_half": 0.2006344171292625
+ }
+}
