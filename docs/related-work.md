@@ -29,3 +29,13 @@ The cheapest useful comparison crosses these choices: full read vs. select once 
 - [DeepSeek-V4.1-Flash](https://arxiv.org/abs/2609.19969) combines a causal encoder-decoder, a global KV from the encoder, sparse attention that reindexes or reuses selections, and a per-token cache of under 1 KB. Any claim about memory or decode traffic has to be made against it, not against dense GQA.
 - [DeepSeek-V3.2](https://arxiv.org/abs/2512.02556) trains a light indexer with a KL loss against full attention, first under dense attention and then over the selected set, with the indexer input detached. The [local writer](local-writer.md) borrows the idea at block granularity and scores again on every round of a tied loop.
 
+
+## Writers with a fixed-size state (draft 0.2)
+
+- **The mixer.** [Yang et al., Gated Delta Networks](https://arxiv.org/abs/2412.06464) and their [parallel delta-rule algorithm](https://arxiv.org/abs/2406.06484) supply the memory layer of [draft 0.2](v0.2.md) as it is. Interleaving fixed-state layers with attention is common in current hybrid models.
+- [Eitan et al., MuRA](https://arxiv.org/abs/2610.25250) is the closest work on what extra reads buy. Sparse layers follow chains of up to `m` retrievals through the KV cache of one full-attention layer, and they prove that this computes `m`-function composition where a single top-k selection needs a model of size `Ω(√n)`. The retrieval graph comes from full-attention scores and is fixed within the block. Draft 0.2 has no full-attention layer and selects again from the current state. Their theorem does not carry over without a proof, and none is offered here.
+- [HySparse](https://arxiv.org/abs/2602.03560) and [HySparse2](https://arxiv.org/abs/2609.26368) reuse a full-attention layer's KV for bounded sparse reads in later layers. [DART](https://arxiv.org/abs/2608.02032) attends to compressed states of recurrent chunks.
+- [Ye et al.](https://arxiv.org/abs/2602.01763) prove lower bounds for hybrids of linear and full attention on sequential composition. A fixed writer state is subject to the same kind of limit; [study 2](binding-study.md) sees it as accuracy falling with the number of outstanding records.
+- [Depth Is Not Enough](https://arxiv.org/abs/2612.12889) reports that in looped Transformers, supplying the right operand locations helps where adding computation depth does not. That matches the reason this design selects again each round.
+
+A windowed writer, a delta-rule layer, a bank of keys and values and a sparse indexer are all existing parts. The question specific to this project is whether a writer with no global attention can prepare entries that a tied, reselecting reader learns to use.

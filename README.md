@@ -1,31 +1,32 @@
 # Velunweft
 
-*Research draft 0.1 · December 2026*
+*Research draft 0.2 · December 2026*
 
-Velunweft is a proposed language-model architecture for making extra inference depth cheap at long context. A short causal Transformer writes the persistent key–value cache. At each prediction, the model selects recent tokens and a few older blocks from that cache. A shared block can then refine the prediction several times, querying the same small set of keys and values with a different query at each step.
+Velunweft is a proposed language-model architecture for making extra inference depth cheap at long context. A writer turns each token into one bank entry and never attends to the whole past: it has a sliding window and one layer with a fixed-size delta-rule memory. A tied reader then refines the prediction over several rounds, selecting a few blocks of the bank again in each round.
 
 ```text
-tokens ──► causal stem ──► persistent KV and block summaries
-                │                             │
-                │                     select once per prediction
-                ▼                             ▼
-          initial state ──► shared refinement block ◄── fixed KV packet
-                                     │
-                               repeat R times
-                                     │
-                                     ▼
-                              next-token logits
+tokens ──► window attention + fixed-size memory ──► bank K/V, index code per token
+                          │                                     │
+                          ▼                                     │  select again every round
+                    initial state ──► shared refinement block ◄─┘
+                                               │
+                                         repeat R times
+                                               │
+                                               ▼
+                                        next-token logits
 ```
 
-The design separates two jobs: maintaining a useful history and spending more compute on the current prediction. For the same token prefix, increasing the refinement budget leaves the persistent cache unchanged. The stem still reads the full prefix; only the extra rounds are bounded by the packet size. Velunweft uses dense weights throughout and has no expert dispatch. It spends extra sequential compute instead of activating more parameter capacity.
+[Draft 0.2](docs/v0.2.md) is this design. Draft 0.1 used a full-attention stem and selected a fixed packet once; it remains the reference that the [architecture](docs/architecture.md) and [serving](docs/serving.md) documents describe.
 
-**The first question:** How much of the quality gain from a full-context loop survives if every round sees the same small selection? With a fixed packet, later rounds can combine evidence differently but cannot retrieve a block the first selection missed.
+The design separates two jobs: maintaining a useful history and spending more compute on the current prediction. For the same token prefix, changing the refinement budget leaves everything the writer stored unchanged. Velunweft uses dense weights throughout and has no expert dispatch.
 
-**Capability track:** What kinds of reasoning benefit from additional depth, and when do they need another read of the prefix? The first extension tests a single packet refresh driven by the intermediate state so the model can look for an operand it could not have named before its first read.
+**The open question:** can a writer without global attention prepare bank entries that the reader learns to use? On a synthetic task the fixed-size memory binds facts that a window cannot, but a one-read reader does not yet learn to retrieve them.
 
 | Document | Contents |
 | --- | --- |
-| [Architecture](docs/architecture.md) | Forward pass, causal selection, training and cache invariants |
+| [Draft 0.2](docs/v0.2.md) | Writer memory, bank, reselecting reader, cost accounting, what is shown and what is not |
+| [Binding study](docs/binding-study.md) | Study 2: what a bounded writer can bind, and where the reader fails |
+| [Architecture](docs/architecture.md) | Draft 0.1: forward pass, causal selection, training and cache invariants |
 | [Serving and costs](docs/serving.md) | Prefill, decoding, memory accounting and the 32k example |
 | [Prior work](docs/related-work.md) | Dense, MoE, looped depth, cache sharing and sparse retrieval |
 | [Experiment plan](docs/experiments.md) | Controls, workloads, measurements and stop criteria |
@@ -33,8 +34,8 @@ The design separates two jobs: maintaining a useful history and spending more co
 | [Capability evaluation](docs/capability-eval.md) | Controls for retrieval, composition and the cost of additional depth |
 | [Packet audit](docs/packet-audit.md) | Exact omitted-attention analysis, recurrent error and a head-aware selection experiment |
 | [Selector study](docs/selector-study.md) | Study 1: which training signals let block selection be learned on synthetic lookup |
-| [Local writer](docs/local-writer.md) | Candidate v0.2: window stem, per-token index, reselect each round, cost accounting |
+| [Local writer](docs/local-writer.md) | The window-stem candidate that led to draft 0.2 |
 
-**Status.** This repository contains the specification, a small JAX study implementation and one study on synthetic lookup. It applies the packet as a mask, so it saves no compute. There is no language-model checkpoint or serving benchmark.
+**Status.** This repository contains the specification, a small JAX study implementation and two studies on synthetic lookup. The code applies selection as a mask, so it saves no compute. There is no language-model checkpoint or serving benchmark.
 
-**First result.** On a 40-token two-step lookup, a per-token index that selects again each round, after a full-read warm-up, comes close to the full read (97.6–98.9% against 99.0–99.5%, three seeds) while reading one remote block of eight. The same index with a fixed packet reaches 20–22%. These runs use an intermediate label and a task where a local writer suffices by construction; see the [study](docs/selector-study.md) for limits.
+**Results so far.** Study 1 (40 tokens, three seeds): a per-token index that selects again each round comes close to a full read (97.6–98.9% against 99.0–99.5%) while reading one remote block of eight, and a fixed selection reaches 20–22%. Study 2 (one seed): with direct labels, a window writer with 1,152 scalars of memory binds facts 9 or more tokens apart at 99% where the window alone stays at chance; end to end, a two-read reader composes such facts (99.8%), and every one-read reader fails. See the [limits of study 2](docs/binding-study.md#limits).

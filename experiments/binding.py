@@ -39,6 +39,9 @@ ROWS = {
     "window_memory_double": dict(memory=True, mem_heads=8),
     "window_memory_wide": dict(memory=True, mem_dim=24),
     "full": dict(window=0),
+    # `_flat` rows train on eight records from the start instead of 2, 4, then 8.
+    "full_flat": dict(window=0),
+    "window_memory_double_flat": dict(memory=True, mem_heads=8),
 }
 GAP, POOL, GROW = 6, tasks.N_SYM, 750
 
@@ -104,7 +107,8 @@ def main():
                 params = init(jax.random.PRNGKey(seed), cfg)
                 state, data, it, history = opt.init(params), np.random.default_rng(seed), 0, []
             while it < args.steps:
-                n_rec = 8 if it >= 2 * GROW else (2 if it < GROW else 4)
+                flat = name.endswith("_flat")
+                n_rec = 8 if flat or it >= 2 * GROW else (2 if it < GROW else 4)
                 params, state, ce = step(params, state, *batch(data, 64, n_rec))
                 it += 1
                 if it % 1000 == 0:

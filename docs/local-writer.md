@@ -2,6 +2,8 @@
 
 **Design note · 23 December 2026 · not validated on language**
 
+*Followed by [draft 0.2](v0.2.md), which keeps this layout and adds a fixed-size memory to the writer. Test 1 below was run as [study 2](binding-study.md).*
+
 [The serving worked example](serving.md#worked-example-at-32k) shows where v0.1 spends its decode traffic. At 32k the full-attention stem reads 128 MiB of KV per generated token. The packet that the design bounds is 256 KiB. Cheaper refinement cannot pay back while the writer reads everything.
 
 This note moves all long-range reading into the loop.

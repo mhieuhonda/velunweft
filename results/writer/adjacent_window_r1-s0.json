@@ -1,0 +1,62 @@
+{
+ "row": "adjacent/window_r1",
+ "seed": 0,
+ "steps": 4000,
+ "warmup_full": 1500,
+ "curriculum": 0,
+ "config": {
+  "vocab": 98,
+  "d": 48,
+  "heads": 4,
+  "d_head": 12,
+  "d_ff": 96,
+  "stem_layers": 2,
+  "window": 4,
+  "block": 4,
+  "local_blocks": 1,
+  "k": 1,
+  "rounds": 1,
+  "read": "packet",
+  "index": "token",
+  "d_index": 16,
+  "reselect": true,
+  "st_bias": 0.0,
+  "st_center": false,
+  "explore": 0,
+  "distill": 1.0,
+  "round_emb": true,
+  "untied": false,
+  "bridge": 0.0,
+  "memory": false,
+  "mem_heads": 0,
+  "bank_token": false,
+  "mem_dim": 0,
+  "bank_bits": 0,
+  "index_bits": 0
+ },
+ "history": [
+  {
+   "acc": 0.266,
+   "step": 1000,
+   "loss": 2.9799635355249046
+  },
+  {
+   "acc": 0.997,
+   "step": 2000,
+   "loss": 0.29295727872103455
+  },
+  {
+   "acc": 0.998,
+   "step": 3000,
+   "loss": 0.037851810604333874
+  },
+  {
+   "acc": 1.0,
+   "step": 4000,
+   "loss": 0.017376906424760818
+  }
+ ],
+ "final": {
+  "acc": 0.99875
+ }
+}

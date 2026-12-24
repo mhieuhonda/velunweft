@@ -33,7 +33,7 @@ from velunweft.train import Trainer, N_REC, POOL, evaluate  # noqa: E402
 BASE = dict(d=48, d_head=12, d_ff=96, window=4, stem_layers=2, k=1, block=4,
             round_emb=True, reselect=True, index="token", distill=1.0)
 WARM = 2000
-SPLIT_WARM, STEPS = 1500, {"split": 4000, "chain": 6000}
+SPLIT_WARM, STEPS = 1500, {"split": 4000, "adjacent": 4000, "chain": 6000}
 SPLIT = dict(vocab=99)
 GAP = 6                 # filler between the halves; the default of split_batch
 
@@ -66,6 +66,8 @@ ROWS = {
                                                 bank_token=True), SPLIT_WARM, 0),
     "split/memory_r1_staged_tied": ("split", dict(SPLIT, rounds=1, memory=True, mem_heads=8),
                                 SPLIT_WARM, 0),
+    # Control: one lookup, key next to value, one read, final answer only.
+    "adjacent/window_r1":      ("adjacent", dict(rounds=1), SPLIT_WARM, 0),
     # Two-step lookup, final answer only.
     "chain/no_label":          ("chain", dict(rounds=2, stem_layers=1), WARM, 0),
     "chain/no_label_long_warm": ("chain", dict(rounds=2, stem_layers=1), 4000, 0),
@@ -86,6 +88,10 @@ def sampler(task, cfg, curriculum):
             n_rec = 8 if not curriculum or it >= 2 * curriculum else (2 if it < curriculum else 4)
             return tasks.split_batch(rng, size, n_rec=n_rec, block=cfg.block, n_sym_pool=POOL)
         return split
+
+    if task == "adjacent":
+        return lambda rng, size, it: tasks.batch(rng, size, n_rec=N_REC, block=cfg.block,
+                                                 n_sym_pool=POOL, hops=1)
 
     def chain(rng, size, it):
         return tasks.batch(rng, size, n_rec=N_REC, block=cfg.block, n_sym_pool=POOL,
@@ -133,7 +139,19 @@ def split_eval(params, cfg, n_rec=8, size=4000, seed=10_001):
     return out
 
 
+def one_hop_eval(params, cfg, size=4000, seed=10_001):
+    """Accuracy on held-out single lookups with adjacent key and value."""
+    fn = jax.jit(lambda p, t: forward(p, cfg, t)[0])
+    tok, ans = tasks.batch(np.random.default_rng(seed), size, n_rec=N_REC, block=cfg.block,
+                           n_sym_pool=POOL, hops=1)[:2]
+    hit = sum(int((np.asarray(fn(params, jnp.asarray(tok[i:i + 500]))).argmax(-1)
+                   == ans[i:i + 500]).sum()) for i in range(0, size, 500))
+    return dict(acc=hit / size)
+
+
 def final_numbers(task, params, cfg):
+    if task == "adjacent":
+        return dict(final=one_hop_eval(params, cfg))
     if task == "split":
         return dict(final=split_eval(params, cfg),
                     more_records=split_eval(params, cfg, n_rec=12),
@@ -173,6 +191,8 @@ def main():
             probe = None
             if task == "split":
                 probe = lambda p: split_eval(p, cfg, size=1000, seed=20_001)
+            if task == "adjacent":
+                probe = lambda p: one_hop_eval(p, cfg, size=1000, seed=20_001)
             steps = args.steps or STEPS[task]
             run = Trainer(cfg, seed=seed, steps=steps, warmup_full=warm,
                           sample=sampler(task, cfg, curriculum), probe=probe,
